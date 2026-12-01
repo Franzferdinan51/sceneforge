@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>SceneForge</title>
+<style>
+  :root{
+    --bg:#0c0b09; --bg2:#14120e; --panel:#171410; --panel2:#1d1913;
+    --line:#2b251c; --line2:#3a3226;
+    --ink:#f2ead9; --ink-dim:#b8ab90; --ink-faint:#7d7260;
+    --cyan:#38d6e8; --violet:#b18cff; --amber:#f5b942; --green:#4ade80; --red:#f26d6d;
+    --cyan-dim:rgba(56,214,232,.12); --violet-dim:rgba(177,140,255,.12);
+    --amber-dim:rgba(245,185,66,.12); --green-dim:rgba(74,222,128,.12); --red-dim:rgba(242,109,109,.12);
+    --radius:14px;
+    --font:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-padding-bottom:110px}
+  body{margin:0;background:
+      radial-gradient(900px 480px at 85% -10%, rgba(245,185,66,.07), transparent 60%),
+      radial-gradient(700px 420px at -10% 30%, rgba(56,214,232,.05), transparent 60%),
+      var(--bg);
+    color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5;
+    padding-bottom:calc(110px + env(safe-area-inset-bottom));}
+  button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:2.25rem}
+  a{color:var(--cyan)}
+
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:20;background:rgba(12,11,9,.88);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);padding:10px 18px 8px}
+  .head-row{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .wordmark{font-size:26px;font-weight:800;letter-spacing:.01em;line-height:1}
+  .wordmark .forge{color:var(--green);text-shadow:0 0 18px rgba(74,222,128,.45)}
+  .wordmark .scene{color:var(--ink)}
+  .tagline{font-size:12px;color:var(--ink-faint);letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+  .health-chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-dim);background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:6px 12px;min-height:32px}
+  .chip .dot{width:9px;height:9px;border-radius:50%;background:#57493a;flex:none}
+  .chip.ok .dot{background:var(--green);box-shadow:0 0 8px rgba(74,222,128,.8)}
+  .chip.bad .dot{background:var(--red);box-shadow:0 0 8px rgba(242,109,109,.6)}
+  .chip.unknown .dot{background:#57493a}
+
+  main{max-width:1060px;margin:0 auto;padding:14px 18px 30px}
+  .tab-page{display:none}
+  .tab-page.active{display:block}
+
+  .section-label{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--ink-faint);margin:18px 0 10px;display:flex;align-items:center;gap:10px}
+  .section-label::after{content:"";flex:1;height:1px;background:var(--line)}
+  .section-label:first-child{margin-top:4px}
+
+  /* ---------- create ---------- */
+  .warn-banner{display:none;border:1px solid rgba(242,109,109,.5);background:var(--red-dim);
+    color:#ffc9c9;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:16px}
+  .warn-banner.show{display:block}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:15px}
+  label.field-label{display:block;font-size:12px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;margin:0 0 8px}
+  .field-label.c-cyan{color:var(--cyan)} .field-label.c-violet{color:var(--violet)}
+  .field-label.c-amber{color:var(--amber)} .field-label.c-dim{color:var(--ink-dim)}
+  textarea,input[type="text"]{width:100%;background:#0f0d0a;border:1px solid var(--line2);
+    border-radius:10px;color:var(--ink);font-family:var(--font);font-size:16px;padding:12px 14px}
+  textarea{resize:vertical;min-height:84px}
+  textarea:focus,input[type="text"]:focus{outline:none;border-color:var(--cyan);
+    box-shadow:0 0 0 3px var(--cyan-dim)}
+  input[type="text"]:focus{border-color:var(--line2);box-shadow:0 0 0 3px rgba(184,171,144,.15)}
+  ::placeholder{color:var(--ink-faint)}
+  .hint{font-size:13px;color:var(--ink-faint);margin-top:6px}
+
+  .dropzone{border:2px dashed rgba(177,140,255,.45);border-radius:var(--radius);
+    background:var(--violet-dim);padding:17px 16px;text-align:center;cursor:pointer;
+    transition:border-color .15s,background .15s}
+  .dropzone:hover,.dropzone.drag{border-color:var(--violet);background:rgba(177,140,255,.18)}
+  .dropzone .dz-title{font-weight:700;color:var(--violet);font-size:17px}
+  .dropzone .dz-sub{color:var(--ink-dim);font-size:13px;margin-top:4px}
+  .img-preview{display:none;align-items:flex-start;gap:14px}
+  .img-preview.show{display:flex}
+  .img-preview img{width:120px;height:120px;object-fit:cover;border-radius:10px;
+    border:1px solid var(--line2);flex:none}
+  .img-preview .img-meta{font-size:13px;color:var(--ink-dim);word-break:break-all}
+  .btn-remove{background:transparent;border:1px solid rgba(242,109,109,.55);color:var(--red);
+    border-radius:9px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;margin-top:8px}
+  .btn-remove:hover{background:var(--red-dim)}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid-2{grid-template-columns:1fr}}
+
+  .segmented{display:flex;border:1px solid var(--line2);border-radius:11px;overflow:hidden}
+  .segmented button{flex:1;background:#0f0d0a;color:var(--ink-dim);border:0;padding:12px 10px;
+    font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;min-height:52px;line-height:1.3}
+  .segmented button small{display:block;font-size:12px;font-weight:500;color:var(--ink-faint)}
+  .segmented button.sel{background:var(--amber-dim);color:var(--amber);
+    box-shadow:inset 0 0 0 1px var(--amber)}
+  .segmented button.sel small{color:var(--ink-dim)}
+  .segmented button:disabled{opacity:.45;cursor:not-allowed}
+
+  .toggle-row{display:flex;align-items:center;gap:12px;cursor:pointer;padding:6px 0;min-height:44px}
+  .toggle-row input{width:22px;height:22px;accent-color:var(--green);flex:none}
+  .toggle-row .t-title{font-weight:600}
+  .toggle-row .t-sub{font-size:13px;color:var(--ink-faint)}
+
+  .btn-forge{width:100%;margin-top:20px;background:linear-gradient(180deg,#57e389,#34c465);
+    color:#08130b;border:0;border-radius:12px;font-family:var(--font);font-size:19px;font-weight:800;
+    padding:16px;cursor:pointer;letter-spacing:.02em;
+    box-shadow:0 0 26px rgba(74,222,128,.28),0 6px 18px rgba(0,0,0,.45)}
+  .btn-forge:hover{filter:brightness(1.07)}
+  .btn-forge:disabled{opacity:.55;cursor:wait;box-shadow:none}
+  .form-error{display:none;margin-top:14px;border:1px solid rgba(242,109,109,.5);
+    background:var(--red-dim);color:#ffc9c9;border-radius:10px;padding:11px 14px;font-size:14px}
+  .form-error.show{display:block}
+
+  /* ---------- jobs ---------- */
+  .empty-state{text-align:center;padding:44px 20px;border:1px dashed var(--line2);
+    border-radius:var(--radius);background:var(--panel)}
+  .empty-state .big{font-size:21px;font-weight:700;margin-bottom:6px}
+  .empty-state p{color:var(--ink-dim);margin:0 auto 16px;max-width:420px}
+  .empty-state.err{border-color:rgba(242,109,109,.45);background:var(--red-dim)}
+  .empty-state.err .big{color:#ffc9c9}
+  .btn-ghost{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer}
+  .btn-ghost:hover{border-color:var(--ink-faint)}
+
+  .job-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .job-card.flash{border-color:var(--green);box-shadow:0 0 0 2px var(--green-dim),0 0 24px rgba(74,222,128,.2)}
+  .job-top{display:flex;gap:14px}
+  .job-thumb{width:96px;height:96px;border-radius:10px;object-fit:cover;flex:none;
+    border:1px solid var(--line2);background:#0f0d0a}
+  .job-thumb-ph{width:96px;height:96px;border-radius:10px;flex:none;display:flex;align-items:center;
+    justify-content:center;border:1px dashed var(--line2);background:#0f0d0a;color:var(--ink-faint)}
+  .job-thumb-ph svg{width:34px;height:34px;opacity:.6}
+  .job-head{flex:1;min-width:0}
+  .job-name{font-size:18px;font-weight:700;word-break:break-word;line-height:1.25}
+  .job-meta{font-size:13px;color:var(--ink-faint);margin-top:2px}
+  .job-prompt{font-size:14px;color:var(--ink-dim);margin-top:5px;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    border-radius:999px;padding:4px 10px;margin-top:8px}
+  .pill.queued{background:rgba(184,171,144,.14);color:var(--ink-dim)}
+  .pill.running{background:var(--amber-dim);color:var(--amber)}
+  .pill.done{background:var(--green-dim);color:var(--green)}
+  .pill.failed{background:var(--red-dim);color:var(--red)}
+
+  .stages{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .stage-chip{flex:1;min-width:88px;text-align:center;font-size:12px;font-weight:700;
+    letter-spacing:.1em;text-transform:uppercase;border-radius:9px;padding:8px 6px;
+    border:1px solid var(--line);color:var(--ink-faint);background:#0f0d0a}
+  .stage-chip.s-image.done{border-color:var(--violet);color:var(--violet);background:var(--violet-dim)}
+  .stage-chip.s-video.done{border-color:var(--amber);color:var(--amber);background:var(--amber-dim)}
+  .stage-chip.s-scene.done{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+  .stage-chip.current{animation:pulse 1.4s ease-in-out infinite}
+  .stage-chip.s-image.current{border-color:var(--violet);color:var(--violet)}
+  .stage-chip.s-video.current{border-color:var(--amber);color:var(--amber)}
+  .stage-chip.s-scene.current{border-color:var(--green);color:var(--green)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  @media(prefers-reduced-motion:reduce){.stage-chip.current{animation:none}}
+
+  .metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .metric{background:#0f0d0a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:center}
+  .metric .m-val{font-size:21px;font-weight:800;color:var(--green);line-height:1.15}
+  .metric .m-lab{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+
+  .job-error{margin-top:12px;border:1px solid rgba(242,109,109,.5);background:var(--red-dim);
+    color:#ffc9c9;border-radius:10px;padding:10px 13px;font-size:14px;word-break:break-word}
+
+  .job-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .btn-act{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);
+    border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:8px 13px;
+    font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;min-height:38px}
+  .btn-act:hover{border-color:var(--ink-faint)}
+  .btn-act.viewer{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+  .btn-act.danger{border-color:rgba(242,109,109,.5);color:var(--red);margin-left:auto}
+  .btn-act.danger:hover{background:var(--red-dim)}
+  .log-block{display:none;margin-top:12px;background:#080706;border:1px solid var(--line);
+    border-radius:10px;padding:12px;font-family:var(--mono);font-size:12px;line-height:1.55;
+    color:#cfc4a8;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
+  .log-block.show{display:block}
+
+  /* ---------- system ---------- */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px}
+  .stat .s-lab{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+  .stat .s-val{font-size:22px;font-weight:800;margin-top:5px;line-height:1.2}
+  .stat .s-val.ok{color:var(--green)} .stat .s-val.bad{color:var(--red)}
+  .pipeline{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+  .pipe-step{flex:1;min-width:104px;border-radius:11px;padding:13px 12px;border:1px solid var(--line);
+    background:var(--panel);text-align:center}
+  .pipe-step .p-name{font-weight:800;font-size:15px}
+  .pipe-step .p-sub{font-size:12px;color:var(--ink-dim);margin-top:2px}
+  .pipe-step.f-prompt{border-color:rgba(56,214,232,.5)} .pipe-step.f-prompt .p-name{color:var(--cyan)}
+  .pipe-step.f-image{border-color:rgba(177,140,255,.5)} .pipe-step.f-image .p-name{color:var(--violet)}
+  .pipe-step.f-video{border-color:rgba(245,185,66,.5)} .pipe-step.f-video .p-name{color:var(--amber)}
+  .pipe-step.f-vauss{border-color:rgba(74,222,128,.5)} .pipe-step.f-vauss .p-name{color:var(--green)}
+  .pipe-step.f-splat{border-color:rgba(74,222,128,.5);background:var(--green-dim)} .pipe-step.f-splat .p-name{color:var(--green)}
+  .pipe-arrow{align-self:center;color:var(--ink-faint);font-weight:800}
+  .notes{list-style:none;margin:0;padding:0}
+  .notes li{padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink-dim);font-size:15px}
+  .notes li:last-child{border-bottom:0}
+  .notes li strong{color:var(--ink)}
+
+  /* ---------- bottom tab bar ---------- */
+  nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:rgba(16,14,11,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar-inner{max-width:1060px;margin:0 auto;display:flex}
+  .tab-btn{flex:1;background:none;border:0;color:var(--ink-faint);font-family:var(--font);
+    font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;
+    padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:60px}
+  .tab-btn svg{width:23px;height:23px}
+  .tab-btn.active{color:var(--green)}
+  .tab-btn.active svg{filter:drop-shadow(0 0 6px rgba(74,222,128,.55))}
+  .tab-badge{background:var(--amber);color:#171106;border-radius:999px;font-size:11px;
+    padding:0 6px;margin-left:2px;letter-spacing:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-row">
+    <div>
+      <div class="wordmark"><span class="scene">Scene</span><span class="forge">Forge</span></div>
+      <div class="tagline">Text / image → vauss splat scene</div>
+    </div>
+    <div class="health-chips" id="healthChips">
+      <span class="chip unknown" id="chip-vauss"><span class="dot"></span>vauss</span>
+      <span class="chip unknown" id="chip-ffmpeg"><span class="dot"></span>ffmpeg</span>
+      <span class="chip unknown" id="chip-comfyui"><span class="dot"></span>ComfyUI</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ CREATE ============ -->
+  <section class="tab-page active" id="page-create">
+    <div class="warn-banner" id="vaussWarn">⚠ vauss isn't available on the server — scenes can't run until it's installed. You can still draft a prompt, but forging will fail.</div>
+
+    <div class="section-label" style="color:var(--cyan)">Prompt</div>
+    <div class="card">
+      <label class="field-label c-cyan" for="promptInput">Describe a scene</label>
+      <textarea id="promptInput" placeholder="A duck detective standing on a rain-slick noir street corner at night, neon signs reflecting in the wet pavement…"></textarea>
+      <div class="hint">Text alone works — SceneForge generates the still image first, then the camera move, then the splat.</div>
+    </div>
+
+    <div class="section-label" style="color:var(--violet)">…or start from an image</div>
+    <div class="card">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose an image">
+        <div class="dz-title">Drop an image here, or tap to choose</div>
+        <div class="dz-sub">JPG / PNG / WebP — used as the scene's still; the prompt above can still guide the goal.</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+      <div class="img-preview" id="imgPreview">
+        <img id="imgThumb" alt="Selected scene image preview" />
+        <div>
+          <div class="img-meta" id="imgMeta"></div>
+          <button type="button" class="btn-remove" id="imgRemove">Remove image</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Scene details</div>
+    <div class="card">
+      <div class="grid-2">
+        <div>
+          <label class="field-label c-dim" for="nameInput">Scene name (optional)</label>
+          <input type="text" id="nameInput" placeholder="duck-detective" autocomplete="off" />
+        </div>
+        <div>
+          <label class="field-label c-dim" for="goalInput">vauss goal (optional)</label>
+          <input type="text" id="goalInput" placeholder="Defaults from the prompt" autocomplete="off" />
+        </div>
+      </div>
+
+      <div style="margin-top:20px">
+        <span class="field-label c-amber" style="display:block">Camera move</span>
+        <div class="segmented" role="group" aria-label="Camera move engine">
+          <button type="button" id="orbitFfmpeg" class="sel">Push-in<small>ffmpeg — fast, synthetic zoom</small></button>
+          <button type="button" id="orbitComfy">AI video<small>ComfyUI — true orbit motion</small></button>
+        </div>
+        <div class="hint" id="comfyNote" style="display:none">ComfyUI isn't running on the server, so AI video is unavailable — push-in will be used.</div>
+      </div>
+
+      <label class="toggle-row" for="fastToggle">
+        <input type="checkbox" id="fastToggle" />
+        <span><span class="t-title">Fast preview</span><br /><span class="t-sub">Runs vauss with --fast — quicker, lower fidelity.</span></span>
+      </label>
+
+      <button type="button" class="btn-forge" id="forgeBtn">Forge scene</button>
+      <div class="form-error" id="formError"></div>
+    </div>
+  </section>
+
+  <!-- ============ JOBS ============ -->
+  <section class="tab-page" id="page-jobs">
+    <div class="section-label" style="color:var(--green)">Scenes</div>
+    <div id="jobsArea">
+      <div class="empty-state"><div class="big">Checking the forge…</div><p>Asking the local server for your scenes.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SYSTEM ============ -->
+  <section class="tab-page" id="page-system">
+    <div class="section-label">Server health</div>
+    <div class="stat-grid" id="healthGrid">
+      <div class="stat"><div class="s-lab">Server</div><div class="s-val" id="hServer">—</div></div>
+      <div class="stat"><div class="s-lab">Version</div><div class="s-val" id="hVersion">—</div></div>
+      <div class="stat"><div class="s-lab">vauss</div><div class="s-val" id="hVauss">—</div></div>
+      <div class="stat"><div class="s-lab">ffmpeg</div><div class="s-val" id="hFfmpeg">—</div></div>
+      <div class="stat"><div class="s-lab">ComfyUI</div><div class="s-val" id="hComfy">—</div></div>
+    </div>
+
+    <div class="section-label">How it works</div>
+    <div class="pipeline">
+      <div class="pipe-step f-prompt"><div class="p-name">Prompt</div><div class="p-sub">your words, or your photo</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step f-image"><div class="p-name">Image</div><div class="p-sub">a still of the scene</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step f-video"><div class="p-name">Camera video</div><div class="p-sub">push-in or AI orbit</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step f-vauss"><div class="p-name">vauss</div><div class="p-sub">reconstructs the volume</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step f-splat"><div class="p-name">Splat scene</div><div class="p-sub">walk-around 3D + .spz</div></div>
+    </div>
+
+    <div class="section-label">Honest notes</div>
+    <ul class="notes">
+      <li><strong>Push-in ≠ orbit.</strong> The ffmpeg push-in is a synthetic zoom, so it has weaker parallax than a true orbit video — ComfyUI's AI video gives vauss more real geometry to work with.</li>
+      <li><strong>The splat is the product.</strong> Gaussian splats look great walked around in the viewer; meshes extracted from them are rough by comparison.</li>
+      <li><strong>vauss is CPU-hungry at the end.</strong> Its export tail (voxel game + collision) can saturate the Mac for a few minutes after a run finishes — don't panic, and don't stack runs.</li>
+      <li><strong>Quality numbers:</strong> PSNR / SSIM / LPIPS on each finished job are vauss's own reconstruction metrics against the source video — higher PSNR &amp; SSIM and lower LPIPS mean a tighter splat.</li>
+    </ul>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button type="button" class="tab-btn active" data-tab="create">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      Create
+    </button>
+    <button type="button" class="tab-btn" data-tab="jobs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+      <span>Jobs<span class="tab-badge" id="jobsBadge" style="display:none"></span></span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="system">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      System
+    </button>
+  </div>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    health: null,          // last /api/health payload, null = unknown
+    healthOk: false,
+    orbit: "ffmpeg",
+    imageB64: null,        // base64 without data: prefix
+    imageName: "",
+    jobs: null,            // null = never loaded
+    jobsError: false,
+    pollTimer: null,
+    flashId: null,
+    openLogs: {}           // jobId -> true while log block visible
+  };
+
+  /* ---------- tabs ---------- */
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  function switchTab(name){
+    tabBtns.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab") === name); });
+    ["create","jobs","system"].forEach(function(t){
+      $("page-" + t).classList.toggle("active", t === name);
+    });
+    if (name === "jobs") loadJobs();
+    if (name === "system") loadHealth();
+    window.scrollTo(0, 0);
+  }
+  tabBtns.forEach(function(b){
+    b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); });
+  });
+
+  /* ---------- health ---------- */
+  function setChip(id, val){
+    var el = $(id);
+    el.classList.remove("ok","bad","unknown");
+    el.classList.add(val === null ? "unknown" : (val ? "ok" : "bad"));
+  }
+  function setStat(id, text, cls){
+    var el = $(id); el.textContent = text;
+    el.classList.remove("ok","bad"); if (cls) el.classList.add(cls);
+  }
+  function applyHealth(){
+    var h = state.health;
+    setChip("chip-vauss",   h ? !!h.vauss   : null);
+    setChip("chip-ffmpeg",  h ? !!h.ffmpeg  : null);
+    setChip("chip-comfyui", h ? !!h.comfyui : null);
+    if (!state.healthOk){
+      setStat("hServer","Unreachable","bad");
+      setStat("hVersion","—"); setStat("hVauss","—"); setStat("hFfmpeg","—"); setStat("hComfy","—");
+    } else if (h){
+      setStat("hServer","Online","ok");
+      setStat("hVersion", h.version || "—");
+      setStat("hVauss",  h.vauss   ? "Available" : "Not found", h.vauss   ? "ok" : "bad");
+      setStat("hFfmpeg", h.ffmpeg  ? "Available" : "Not found", h.ffmpeg  ? "ok" : "bad");
+      setStat("hComfy",  h.comfyui ? "Available" : "Not found", h.comfyui ? "ok" : "bad");
+    }
+    // ComfyUI gating
+    var comfyBtn = $("orbitComfy");
+    if (h && !h.comfyui){
+      comfyBtn.disabled = true;
+      $("comfyNote").style.display = "block";
+      if (state.orbit === "comfyui") setOrbit("ffmpeg");
+    } else {
+      comfyBtn.disabled = false;
+      $("comfyNote").style.display = "none";
+    }
+    $("vaussWarn").classList.toggle("show", !!(h && !h.vauss));
+  }
+  function loadHealth(){
+    return fetch("/api/health", {headers:{"Accept":"application/json"}})
+      .then(function(r){ if (!r.ok) throw new Error("health " + r.status); return r.json(); })
+      .then(function(h){ state.health = h; state.healthOk = true; applyHealth(); })
+      .catch(function(){ state.health = null; state.healthOk = false; applyHealth(); });
+  }
+
+  /* ---------- create: orbit segmented control ---------- */
+  function setOrbit(v){
+    state.orbit = v;
+    $("orbitFfmpeg").classList.toggle("sel", v === "ffmpeg");
+    $("orbitComfy").classList.toggle("sel", v === "comfyui");
+  }
+  $("orbitFfmpeg").addEventListener("click", function(){ setOrbit("ffmpeg"); });
+  $("orbitComfy").addEventListener("click", function(){ setOrbit("comfyui"); });
+
+  /* ---------- create: image picker ---------- */
+  var dz = $("dropzone"), fi = $("fileInput");
+  dz.addEventListener("click", function(){ fi.click(); });
+  dz.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); fi.click(); } });
+  ["dragenter","dragover"].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.add("drag"); }); });
+  ["dragleave","drop"].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.remove("drag"); }); });
+  dz.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) readImageFile(f);
+  });
+  fi.addEventListener("change", function(){ if (fi.files && fi.files[0]) readImageFile(fi.files[0]); });
+
+  function readImageFile(file){
+    if (!/^image\//.test(file.type)){ showFormError("That file isn't an image — pick a JPG, PNG or WebP."); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var dataUrl = String(reader.result || "");
+      var comma = dataUrl.indexOf(",");
+      state.imageB64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
+      state.imageName = file.name;
+      $("imgThumb").src = dataUrl;
+      $("imgMeta").textContent = file.name + " · " + Math.max(1, Math.round(file.size / 1024)) + " KB — will be sent with the job.";
+      $("imgPreview").classList.add("show");
+      dz.style.display = "none";
+    };
+    reader.onerror = function(){ showFormError("Couldn't read that image file."); };
+    reader.readAsDataURL(file);
+  }
+  $("imgRemove").addEventListener("click", function(){
+    state.imageB64 = null; state.imageName = "";
+    $("imgThumb").removeAttribute("src");
+    $("imgPreview").classList.remove("show");
+    dz.style.display = "";
+    fi.value = "";
+  });
+
+  /* ---------- create: submit ---------- */
+  function showFormError(msg){
+    var el = $("formError"); el.textContent = msg; el.classList.add("show");
+  }
+  function hideFormError(){ $("formError").classList.remove("show"); }
+
+  $("forgeBtn").addEventListener("click", function(){
+    hideFormError();
+    var prompt = $("promptInput").value.trim();
+    if (!prompt && !state.imageB64){
+      showFormError("Give the forge something to work with — a prompt, an image, or both.");
+      return;
+    }
+    var payload = { orbit: state.orbit, fast: $("fastToggle").checked };
+    if (prompt) payload.prompt = prompt;
+    if (state.imageB64) payload.image_b64 = state.imageB64;
+    var name = $("nameInput").value.trim(); if (name) payload.name = name;
+    var goal = $("goalInput").value.trim(); if (goal) payload.goal = goal;
+
+    var btn = $("forgeBtn");
+    btn.disabled = true; btn.textContent = "Forging…";
+    fetch("/api/jobs", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(body){ return {status: r.status, body: body}; });
+    }).then(function(res){
+      btn.disabled = false; btn.textContent = "Forge scene";
+      if (res.status === 201 && res.body.id){
+        state.flashId = res.body.id;
+        switchTab("jobs");
+      } else {
+        showFormError((res.body && res.body.error) ? res.body.error : ("Server answered " + res.status + " — the scene wasn't queued."));
+      }
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = "Forge scene";
+      showFormError("Can't reach the SceneForge server — is it running on this machine?");
+    });
+  });
+
+  /* ---------- jobs ---------- */
+  function fmtTime(unix){
+    if (!unix) return "";
+    var d = new Date(unix * 1000);
+    return d.toLocaleDateString(undefined, {month:"short", day:"numeric"}) + " · " +
+           d.toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"});
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  var STAGE_ORDER = ["image","video","scene"];
+  function stageChip(job, stage){
+    var idx = STAGE_ORDER.indexOf(stage);
+    var curIdx = job.stage ? STAGE_ORDER.indexOf(job.stage) : -1;
+    var cls = "stage-chip s-" + stage;
+    if (job.status === "done" || (curIdx > idx) || (job.status === "failed" && curIdx > idx)) cls += " done";
+    else if (job.status === "running" && curIdx === idx) cls += " current";
+    var label = {image:"Image", video:"Video", scene:"Scene"}[stage];
+    return '<div class="' + cls + '">' + label + "</div>";
+  }
+  function fileUrl(job, kind){ return "/api/jobs/" + encodeURIComponent(job.id) + "/file/" + kind; }
+
+  function jobCard(job){
+    var out = job.outputs || {};
+    var html = '<article class="job-card' + (state.flashId === job.id ? " flash" : "") + '" data-job="' + esc(job.id) + '">';
+    html += '<div class="job-top">';
+    if (out.image){
+      html += '<img class="job-thumb" src="' + fileUrl(job, "image") + '" alt="Still image for ' + esc(job.name || job.id) + '" loading="lazy" />';
+    } else {
+      html += '<div class="job-thumb-ph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></div>';
+    }
+    html += '<div class="job-head">';
+    html += '<div class="job-name">' + esc(job.name || job.id) + "</div>";
+    html += '<div class="job-meta">' + esc(fmtTime(job.created)) +
+            (job.orbit ? " · camera: " + (job.orbit === "comfyui" ? "AI video" : "push-in") : "") +
+            (job.fast ? " · fast" : "") + "</div>";
+    if (job.prompt) html += '<div class="job-prompt">' + esc(job.prompt) + "</div>";
+    html += '<span class="pill ' + esc(job.status) + '">' + esc(job.status) + "</span>";
+    html += "</div></div>";
+
+    html += '<div class="stages">' + STAGE_ORDER.map(function(s){ return stageChip(job, s); }).join("") + "</div>";
+
+    if (job.status === "done" && job.metrics){
+      var m = job.metrics, tiles = "";
+      if (m.psnr  != null) tiles += '<div class="metric"><div class="m-val">' + Number(m.psnr).toFixed(2) + '</div><div class="m-lab">PSNR dB</div></div>';
+      if (m.ssim  != null) tiles += '<div class="metric"><div class="m-val">' + Number(m.ssim).toFixed(3) + '</div><div class="m-lab">SSIM</div></div>';
+      if (m.lpips != null) tiles += '<div class="metric"><div class="m-val">' + Number(m.lpips).toFixed(3) + '</div><div class="m-lab">LPIPS</div></div>';
+      if (tiles) html += '<div class="metric-grid">' + tiles + "</div>";
+    }
+
+    if (job.status === "failed" && job.error){
+      html += '<div class="job-error">' + esc(job.error) + "</div>";
+    }
+
+    html += '<div class="job-actions">';
+    if (job.status === "done" && out.viewer){
+      html += '<a class="btn-act viewer" href="' + esc(out.viewer) + '">Open 3D viewer</a>';
+    }
+    if (out.image) html += '<a class="btn-act" href="' + fileUrl(job, "image") + '" download>Image</a>';
+    if (out.video) html += '<a class="btn-act" href="' + fileUrl(job, "video") + '" download>Video</a>';
+    if (out.spz)   html += '<a class="btn-act" href="' + fileUrl(job, "spz") + '" download>SPZ</a>';
+    if (out.report) html += '<a class="btn-act" href="' + fileUrl(job, "report") + '" download>Report</a>';
+    html += '<button type="button" class="btn-act" data-act="log" data-id="' + esc(job.id) + '">Log</button>';
+    html += '<button type="button" class="btn-act danger" data-act="del" data-id="' + esc(job.id) + '">Delete</button>';
+    html += "</div>";
+    html += '<div class="log-block" id="log-' + esc(job.id) + '"></div>';
+    html += "</article>";
+    return html;
+  }
+
+  function renderJobs(){
+    var area = $("jobsArea");
+    if (state.jobsError){
+      area.innerHTML = '<div class="empty-state err"><div class="big">Can\'t reach the SceneForge server</div>' +
+        '<p>The local server isn\'t answering on this origin. Start it on the Mac, then check again — nothing here is cached or faked.</p>' +
+        '<button type="button" class="btn-ghost" id="retryJobs">Try again</button></div>';
+      $("retryJobs").addEventListener("click", function(){ loadJobs(); loadHealth(); });
+      return;
+    }
+    if (state.jobs === null){
+      area.innerHTML = '<div class="empty-state"><div class="big">Checking the forge…</div><p>Asking the local server for your scenes.</p></div>';
+      return;
+    }
+    if (!state.jobs.length){
+      area.innerHTML = '<div class="empty-state"><div class="big">No scenes yet</div>' +
+        '<p>Forge your first one — a prompt or a photo is all it takes.</p>' +
+        '<button type="button" class="btn-ghost" id="gotoCreate">Forge your first scene</button></div>';
+      $("gotoCreate").addEventListener("click", function(){ switchTab("create"); });
+      return;
+    }
+    area.innerHTML = state.jobs.map(jobCard).join("");
+    // restore open logs
+    Object.keys(state.openLogs).forEach(function(id){
+      if (state.openLogs[id]) fetchLog(id, true);
+    });
+    area.querySelectorAll("[data-act]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-id");
+        if (btn.getAttribute("data-act") === "log") toggleLog(id);
+        if (btn.getAttribute("data-act") === "del") deleteJob(id, btn);
+      });
+    });
+  }
+
+  function updateBadge(){
+    var n = 0;
+    if (state.jobs) state.jobs.forEach(function(j){ if (j.status === "queued" || j.status === "running") n++; });
+    var b = $("jobsBadge");
+    b.style.display = n ? "" : "none";
+    b.textContent = n || "";
+  }
+
+  function schedulePoll(){
+    if (state.pollTimer){ clearTimeout(state.pollTimer); state.pollTimer = null; }
+    var active = state.jobs && state.jobs.some(function(j){ return j.status === "queued" || j.status === "running"; });
+    if (active){
+      state.pollTimer = setTimeout(function(){ loadJobs(true); }, 4000);
+    }
+  }
+
+  function loadJobs(silent){
+    return fetch("/api/jobs", {headers:{"Accept":"application/json"}})
+      .then(function(r){ if (!r.ok) throw new Error("jobs " + r.status); return r.json(); })
+      .then(function(jobs){
+        state.jobs = Array.isArray(jobs) ? jobs : [];
+        state.jobsError = false;
+        renderJobs(); updateBadge(); schedulePoll();
+      })
+      .catch(function(){
+        state.jobsError = true;
+        if (!silent || state.jobs === null) renderJobs();
+        else renderJobs();
+        updateBadge();
+        if (state.pollTimer){ clearTimeout(state.pollTimer); state.pollTimer = null; }
+      });
+  }
+
+  function toggleLog(id){
+    var block = $("log-" + id);
+    if (!block) return;
+    if (block.classList.contains("show")){
+      block.classList.remove("show"); state.openLogs[id] = false; return;
+    }
+    fetchLog(id, false);
+  }
+  function fetchLog(id, keepOpen){
+    var block = $("log-" + id);
+    if (!block) return;
+    if (!keepOpen){ block.textContent = "Loading log…"; block.classList.add("show"); state.openLogs[id] = true; }
+    fetch("/api/jobs/" + encodeURIComponent(id), {headers:{"Accept":"application/json"}})
+      .then(function(r){ if (!r.ok) throw new Error("job " + r.status); return r.json(); })
+      .then(function(job){
+        block.textContent = job.log_tail ? job.log_tail : "(log is empty)";
+        block.classList.add("show"); state.openLogs[id] = true;
+      })
+      .catch(function(){ block.textContent = "Couldn't load the log — server unreachable."; });
+  }
+
+  function deleteJob(id, btn){
+    btn.disabled = true; btn.textContent = "Deleting…";
+    fetch("/api/jobs/" + encodeURIComponent(id) + "/delete", {method: "POST"})
+      .then(function(r){ if (!r.ok) throw new Error("delete " + r.status); return r.json(); })
+      .then(function(){
+        delete state.openLogs[id];
+        if (state.flashId === id) state.flashId = null;
+        loadJobs();
+      })
+      .catch(function(){
+        btn.disabled = false; btn.textContent = "Delete";
+      });
+  }
+
+  /* ---------- boot ---------- */
+  applyHealth();
+  loadHealth();
+  loadJobs();
+  setInterval(loadHealth, 15000);
+})();
+</script>
+</body>
+</html>

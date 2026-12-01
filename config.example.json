@@ -1,0 +1,1 @@
+{"bind":"127.0.0.1","comfyui_url":"http://127.0.0.1:8188","data_dir":"data","ffmpeg_bin":"ffmpeg","img2vid_workflow":null,"orbit_fps":25,"orbit_height":720,"orbit_seconds":10,"orbit_width":1280,"port":8940,"txt2img_workflow":null,"vauss_bin":"vauss"}

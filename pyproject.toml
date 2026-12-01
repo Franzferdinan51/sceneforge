@@ -1,0 +1,15 @@
+[project]
+name = "sceneforge"
+version = "0.1.0"
+description = "Text or image in, explorable vauss (Gaussian splat) scene out — a local app for Apple Silicon."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+sceneforge = "sceneforge.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"

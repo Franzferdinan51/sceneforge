@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/
+config.json
+*.log
+test-hero.webp
+.DS_Store
